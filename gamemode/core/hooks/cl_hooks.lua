@@ -302,8 +302,11 @@ function GM:CalcViewModelView(weapon, viewModel, oldEyePos, oldEyeAngles, eyePos
 	local client = LocalPlayer()
 	local bWepRaised = client:IsWepRaised()
 
-	-- update tween if the raised state is out of date
-	if (client.ixWasWeaponRaised != bWepRaised) then
+	if (bWepRaised and ix.config.Get("weaponAlwaysRaised")) then
+		client.ixRaisedFraction = 0
+		client.ixRaisedTween = nil
+		client.ixWasWeaponRaised = true
+	elseif (client.ixWasWeaponRaised != bWepRaised) then
 		local fraction = bWepRaised and 0 or 1
 
 		client.ixRaisedFraction = 1 - fraction

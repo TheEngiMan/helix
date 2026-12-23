@@ -159,7 +159,16 @@ end, {
 	category = "server",
 	data = {min = 0, max = 5000, decimals = 1}
 })
-ix.config.Add("weaponAlwaysRaised", false, "Whether or not weapons are always raised.", nil, {
+ix.config.Add("weaponAlwaysRaised", false, "Keep weapons raised and disable the manual raise and lower toggle.", function(_, enabled)
+	if (SERVER and enabled) then
+		for _, client in player.Iterator() do
+			local weapon = client:GetActiveWeapon()
+			if (IsValid(weapon)) then
+				hook.Run("PlayerWeaponChanged", client, weapon)
+			end
+		end
+	end
+end, {
 	category = "server"
 })
 ix.config.Add("weaponRaiseTime", 1, "The time it takes for a weapon to raise.", nil, {

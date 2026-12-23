@@ -178,24 +178,28 @@ if (SERVER) then
 	-- reference to this player's current weapon to avoid an expensive lookup for this player's current weapon.
 	function meta:SetWepRaised(bState, weapon)
 		weapon = weapon or self:GetActiveWeapon()
+		local timerID = "ixWeaponRaise" .. self:SteamID64()
 
 		if (IsValid(weapon)) then
 			local bCanShoot = !bState and weapon.FireWhenLowered or bState
 			self:SetNetVar("raised", bState)
 
-			if (bCanShoot) then
+			if (bState and ix.config.Get("weaponAlwaysRaised")) then
+				timer.Remove(timerID)
+				self:SetNetVar("canShoot", true)
+			elseif (bCanShoot) then
 				-- delay shooting while the raise animation is playing
-				timer.Create("ixWeaponRaise" .. self:SteamID64(), 1, 1, function()
+				timer.Create(timerID, 1, 1, function()
 					if (IsValid(self)) then
 						self:SetNetVar("canShoot", true)
 					end
 				end)
 			else
-				timer.Remove("ixWeaponRaise" .. self:SteamID64())
+				timer.Remove(timerID)
 				self:SetNetVar("canShoot", false)
 			end
 		else
-			timer.Remove("ixWeaponRaise" .. self:SteamID64())
+			timer.Remove(timerID)
 			self:SetNetVar("raised", false)
 			self:SetNetVar("canShoot", false)
 		end
@@ -205,6 +209,8 @@ if (SERVER) then
 	-- to this player's current weapon.
 	-- @realm server
 	function meta:ToggleWepRaised()
+		if (ix.config.Get("weaponAlwaysRaised")) then return end
+
 		local weapon = self:GetActiveWeapon()
 
 		if (!IsValid(weapon) or
