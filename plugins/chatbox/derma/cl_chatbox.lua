@@ -1349,12 +1349,28 @@ end
 function PANEL:AddMessage(...)
 	local class = CHAT_CLASS and CHAT_CLASS.uniqueID or "notice"
 	local activeTab = self.tabs:GetActiveTab()
+	local elements = {...}
+	local icon = Schema and Schema.chatboxIcons and Schema.chatboxIcons[class]
+	if (icon) then
+		local first = elements[1]
+		local hasIcon = type(first) == "IMaterial"
+		if (not hasIcon or string.StartWith(first:GetName(), "icon16/")) then
+			local material = ix.util.GetMaterial(icon)
+			if (not material:IsError()) then
+				if (hasIcon) then
+					elements[1] = material
+				else
+					table.insert(elements, 1, material)
+				end
+			end
+		end
+	end
 
 	-- track whether or not the message was filtered out in the active tab
 	local bShown = false
 
 	if (activeTab and !activeTab:GetFilter()[class]) then
-		activeTab:AddLine({...}, true)
+		activeTab:AddLine(elements, true)
 		bShown = true
 	end
 
@@ -1364,7 +1380,7 @@ function PANEL:AddMessage(...)
 		end
 
 		if (!v:GetFilter()[class]) then
-			v:AddLine({...}, true)
+			v:AddLine(elements, true)
 
 			-- mark other tabs as unread if we didn't show the message in the active tab
 			if (!bShown) then

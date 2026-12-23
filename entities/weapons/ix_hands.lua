@@ -91,8 +91,9 @@ function SWEP:Deploy()
 	local viewModel = self:GetOwner():GetViewModel()
 
 	if (IsValid(viewModel)) then
+		viewModel:SetWeaponModel(self.ViewModel, self)
+		viewModel:SendViewModelMatchingSequence(ACT_VM_FISTS_DRAW)
 		viewModel:SetPlaybackRate(1)
-		viewModel:ResetSequence(ACT_VM_FISTS_DRAW)
 		if CLIENT then
 			self.NextAllowedPlayRateChange = CurTime() + viewModel:SequenceDuration()
 		end
