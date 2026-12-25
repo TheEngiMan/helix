@@ -17,12 +17,16 @@ ix.config.Add("staminaCrouchRegeneration", 2, "How much stamina to regain per ti
 	data = {min = 0, max = 10, decimals = 2},
 	category = "characters"
 })
-
-ix.config.Add("punchStamina", 10, "How much stamina punches use up.", nil, {
-	data = {min = 0, max = 100},
-	category = "characters"
-})
 -- luacheck: pop
+
+local playerMeta = FindMetaTable("Player")
+
+function playerMeta:GetStaminaCost(amount)
+	if (amount <= 0) then return amount end
+
+	return amount * (hook.Run("GetStaminaCostMultiplier", self) or 1)
+end
+
 local function CalcStaminaChange(client)
 	local character = client:GetCharacter()
 
@@ -42,6 +46,9 @@ local function CalcStaminaChange(client)
 	end
 
 	offset = hook.Run("AdjustStaminaOffset", client, offset) or offset
+	if (offset < 0) then
+		offset = -client:GetStaminaCost(-offset)
+	end
 
 	if (CLIENT) then
 		return offset -- for the client we need to return the estimated stamina change
@@ -69,7 +76,7 @@ local function CalcStaminaChange(client)
 end
 
 function PLUGIN:SetupMove(client, mv, cmd)
-	if (client:GetNetVar("brth", false)) then
+	if (client:GetNetVar("brth", false) and client:GetStaminaCost(1) > 0) then
 		mv:SetMaxClientSpeed(client:GetWalkSpeed())
 	end
 end
@@ -102,8 +109,6 @@ if (SERVER) then
 		end)
 	end
 
-	local playerMeta = FindMetaTable("Player")
-
 	function playerMeta:RestoreStamina(amount)
 		local current = self:GetLocalVar("stm", 0)
 		local value = math.Clamp(current + amount, 0, 100)
@@ -112,8 +117,11 @@ if (SERVER) then
 	end
 
 	function playerMeta:ConsumeStamina(amount)
+		local cost = self:GetStaminaCost(amount)
+		if (cost == 0) then return end
+
 		local current = self:GetLocalVar("stm", 0)
-		local value = math.Clamp(current - amount, 0, 100)
+		local value = math.Clamp(current - cost, 0, 100)
 
 		self:SetLocalVar("stm", value)
 	end

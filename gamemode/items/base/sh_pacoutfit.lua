@@ -54,17 +54,6 @@ ITEM.bodyGroups = {
 
 --]]
 
--- Inventory drawing
-if (CLIENT) then
-	-- Draw camo if it is available.
-	function ITEM:PaintOver(item, w, h, hideStatusMarker)
-		if (not hideStatusMarker and item:GetData("equip")) then
-			surface.SetDrawColor(110, 255, 110, 100)
-			surface.DrawRect(w - 14, h - 14, 8, 8)
-		end
-	end
-end
-
 function ITEM:RemovePart(client)
 	local char = client:GetCharacter()
 

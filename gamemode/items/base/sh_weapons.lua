@@ -11,15 +11,7 @@ ITEM.isGrenade = false
 ITEM.weaponCategory = "sidearm"
 ITEM.useSound = "items/ammo_pickup.wav"
 
--- Inventory drawing
 if (CLIENT) then
-	function ITEM:PaintOver(item, w, h, hideStatusMarker)
-		if (not hideStatusMarker and item:GetData("equip")) then
-			surface.SetDrawColor(110, 255, 110, 100)
-			surface.DrawRect(w - 14, h - 14, 8, 8)
-		end
-	end
-
 	function ITEM:PopulateTooltip(tooltip)
 		if (self:GetData("equip")) then
 			local name = tooltip:GetRow("name")
