@@ -338,11 +338,12 @@ do
 			local owner = net.ReadType()
 			local vars = net.ReadTable()
 
-			if (!LocalPlayer():GetCharacter()) then
+			-- The owner can arrive before the local active-character state during login.
+			local character = owner and ix.char.loaded[owner]
+			if (not character and not LocalPlayer():GetCharacter()) then
 				return
 			end
 
-			local character = owner and ix.char.loaded[owner]
 			local inventory = ix.item.inventories[id] or ix.inventory.Create(w, h, id)
 			inventory:SetSize(w, h)
 			inventory.slots = {}
