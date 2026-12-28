@@ -137,12 +137,13 @@ function ix.item.Register(uniqueID, baseID, isBaseItem, path, luaGenerated)
 				tip = "dropTip",
 				icon = "icon16/world.png",
 				OnRun = function(item)
-					local bSuccess, error = item:Transfer(nil, nil, nil, item.player)
+					local client = item.player
+					local bSuccess, error = item:Transfer(nil, nil, nil, client)
 
 					if (!bSuccess and isstring(error)) then
-						item.player:NotifyLocalized(error)
+						client:NotifyLocalized(error)
 					else
-						item.player:EmitSound("npc/zombie/foot_slide" .. math.random(1, 3) .. ".wav", 75, math.random(90, 120), 1)
+						client:EmitSound("npc/zombie/foot_slide" .. math.random(1, 3) .. ".wav", 75, math.random(90, 120), 1)
 					end
 
 					return false
@@ -721,6 +722,7 @@ do
 				end
 
 				if (result == nil) then
+					if (action == "drop") then item.player = client end
 					result = callback.OnRun(item, data)
 				end
 
