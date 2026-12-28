@@ -283,7 +283,13 @@ function ix.item.LoadFromDir(directory)
 	end
 end
 
+local function ResolveLegacyItemID(uniqueID)
+	local aliases = Schema and Schema.legacyItemIDs
+	return aliases and aliases[uniqueID] or uniqueID
+end
+
 function ix.item.New(uniqueID, id)
+	uniqueID = ResolveLegacyItemID(uniqueID)
 	if (ix.item.instances[id] and ix.item.instances[id].uniqueID == uniqueID) then
 		return ix.item.instances[id]
 	end
@@ -606,7 +612,7 @@ do
 						for _, v in ipairs(result) do
 							local itemID = tonumber(v.item_id)
 							local data = util.JSONToTable(v.data or "[]")
-							local uniqueID = v.unique_id
+							local uniqueID = ResolveLegacyItemID(v.unique_id)
 							local itemTable = ix.item.list[uniqueID]
 							local characterID = tonumber(v.character_id)
 							local playerID = tostring(v.player_id)
