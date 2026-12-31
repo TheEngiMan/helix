@@ -234,13 +234,14 @@ local function GetActionCallback(item, inventory, key, info, data)
 	end
 end
 
-function ix.item.GetInventoryActions(item, inventory)
-	local actions = {}
+function ix.item.GetInventoryActions(item, inventory, allowContextOnly)
+	local actions, contextActions = {}, {}
 	local previousPlayer = item.player
 	item.player = LocalPlayer()
 
 	for key, info in SortedPairs(item.functions) do
-		if (key == "drop" or key == "combine" or (info.OnCanRun and info.OnCanRun(item) == false)) then
+		if (key == "drop" or key == "combine" or (info.contextOnly and not allowContextOnly)
+			or (info.OnCanRun and info.OnCanRun(item) == false)) then
 			continue
 		end
 
@@ -267,6 +268,11 @@ function ix.item.GetInventoryActions(item, inventory)
 			end
 		end
 
+		local list = info.contextOnly and contextActions or actions
+		list[#list + 1] = action
+	end
+
+	for _, action in ipairs(contextActions) do
 		actions[#actions + 1] = action
 	end
 
@@ -311,7 +317,7 @@ function ix.item.RunInventoryEquipmentAction(item, equip, data)
 	return true
 end
 
-function ix.item.OpenInventoryItemMenu(item, sourcePanel, inventory)
+function ix.item.OpenInventoryItemMenu(item, sourcePanel, inventory, allowContextOnly)
 	if (not item or not inventory) then return end
 
 	local previousPlayer = item.player
@@ -339,7 +345,7 @@ function ix.item.OpenInventoryItemMenu(item, sourcePanel, inventory)
 			return function()
 				local current = GetCurrentItem()
 				if (not current) then return end
-				for _, action in ipairs(ix.item.GetInventoryActions(current, inventory)) do
+				for _, action in ipairs(ix.item.GetInventoryActions(current, inventory, allowContextOnly)) do
 					if (action.key == key) then
 						if (not label) then
 							action.run()
@@ -357,7 +363,7 @@ function ix.item.OpenInventoryItemMenu(item, sourcePanel, inventory)
 			end
 		end
 
-		for _, action in ipairs(ix.item.GetInventoryActions(item, inventory)) do
+		for _, action in ipairs(ix.item.GetInventoryActions(item, inventory, allowContextOnly)) do
 			local run = followStack and SelectAction(action.key) or action.run
 			if (action.options) then
 				local subMenu, option = menu:AddSubMenu(action.label, run)

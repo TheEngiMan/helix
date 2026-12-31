@@ -285,11 +285,14 @@ end
 
 local function ResolveLegacyItemID(uniqueID)
 	local aliases = Schema and Schema.legacyItemIDs
-	return aliases and aliases[uniqueID] or uniqueID
+	local alias = aliases and aliases[uniqueID]
+	if (alias == false) then return end
+	return alias or uniqueID
 end
 
 function ix.item.New(uniqueID, id)
 	uniqueID = ResolveLegacyItemID(uniqueID)
+	if (not uniqueID) then return end
 	if (ix.item.instances[id] and ix.item.instances[id].uniqueID == uniqueID) then
 		return ix.item.instances[id]
 	end
