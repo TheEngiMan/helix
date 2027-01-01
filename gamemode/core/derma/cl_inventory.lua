@@ -10,8 +10,8 @@ local function RenderNewIcon(panel, itemTable)
 	local modelKey = string.lower(model) .. (itemTable.iconBodygroups or "")
 
 	-- re-render icons
-	if ((itemTable.iconCam and !ICON_RENDER_QUEUE[modelKey]) or itemTable.forceRender) then
-		local iconCam = itemTable.iconCam
+	local iconCam = (itemTable.GetIconCamera and itemTable:GetIconCamera()) or itemTable.iconCam
+	if (iconCam and (itemTable.forceRender or not ICON_RENDER_QUEUE[modelKey])) then
 		iconCam = {
 			cam_pos = iconCam.pos,
 			cam_ang = iconCam.ang,
@@ -1048,7 +1048,7 @@ function PANEL:AddIcon(model, x, y, w, h, skin)
 						itemTable.width,
 						itemTable.height,
 						itemTable.iconModel or itemTable:GetModel(),
-						itemTable.iconCam
+						(itemTable.GetIconCamera and itemTable:GetIconCamera()) or itemTable.iconCam
 					)
 				end
 			end

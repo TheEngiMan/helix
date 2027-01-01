@@ -63,8 +63,8 @@ function PANEL:SetItem(itemTable)
 		end
 	end
 
-	if ((itemTable.iconCam and !ICON_RENDER_QUEUE[itemTable.uniqueID]) or itemTable.forceRender) then
-		local iconCam = itemTable.iconCam
+	local iconCam = (itemTable.GetIconCamera and itemTable:GetIconCamera()) or itemTable.iconCam
+	if (iconCam and (itemTable.forceRender or not ICON_RENDER_QUEUE[itemTable.uniqueID])) then
 		iconCam = {
 			cam_pos = iconCam.pos,
 			cam_fov = iconCam.fov,
