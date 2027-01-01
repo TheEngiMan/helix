@@ -24,8 +24,21 @@ if (SERVER) then
 
 	util.AddNetworkString("ixItemEntityAction")
 
+	local function CopyDupeItemData(itemTable, data)
+		local copy = istable(data) and table.Copy(data) or {}
+
+		if (itemTable.isBag or copy.isBag) then
+			copy.id = nil
+		end
+
+		return copy
+	end
+
 	function ENT:Initialize()
-		self:SetModel("models/props_junk/watermelon01.mdl")
+		if (!util.IsValidModel(self:GetModel() or "")) then
+			self:SetModel("models/props_junk/watermelon01.mdl")
+		end
+
 		self:SetSolid(SOLID_VPHYSICS)
 		self:PhysicsInit(SOLID_VPHYSICS)
 		self:SetUseType(SIMPLE_USE)
@@ -59,38 +72,44 @@ if (SERVER) then
 		end
 	end
 
-	function ENT:SetItem(itemID)
+	function ENT:SetItem(itemID, bKeepDupePhysics)
 		local itemTable = ix.item.instances[itemID]
 
 		if (itemTable) then
 			local material = itemTable:GetMaterial(self)
+			local model = itemTable:GetModel()
+			local bKeepPhysics = bKeepDupePhysics and self:GetModel() == model and IsValid(self:GetPhysicsObject())
 
 			self:SetSkin(itemTable:GetSkin())
-			self:SetModel(itemTable:GetModel())
+
+			if (!bKeepPhysics) then
+				self:SetModel(model)
+				self:PhysicsInit(SOLID_VPHYSICS)
+				self:SetSolid(SOLID_VPHYSICS)
+
+				local physObj = self:GetPhysicsObject()
+
+				if (!IsValid(physObj)) then
+					self:PhysicsInitBox(invalidBoundsMin, invalidBoundsMax)
+					self:SetCollisionBounds(invalidBoundsMin, invalidBoundsMax)
+					physObj = self:GetPhysicsObject()
+				end
+
+				if (IsValid(physObj)) then
+					physObj:EnableMotion(true)
+					physObj:Wake()
+				end
+			end
 
 			if (material) then
 				self:SetMaterial(material)
 			end
 
-			self:PhysicsInit(SOLID_VPHYSICS)
-			self:SetSolid(SOLID_VPHYSICS)
 			self:SetItemID(itemTable.uniqueID)
 			self.ixItemID = itemID
 
 			if (!table.IsEmpty(itemTable.data)) then
 				self:SetNetVar("data", itemTable.data)
-			end
-
-			local physObj = self:GetPhysicsObject()
-
-			if (!IsValid(physObj)) then
-				self:PhysicsInitBox(invalidBoundsMin, invalidBoundsMax)
-				self:SetCollisionBounds(invalidBoundsMin, invalidBoundsMax)
-			end
-
-			if (IsValid(physObj)) then
-				physObj:EnableMotion(true)
-				physObj:Wake()
 			end
 
 			if (itemTable.OnEntityCreated) then
@@ -99,17 +118,55 @@ if (SERVER) then
 		end
 	end
 
-	function ENT:OnDuplicated(entTable)
-		local itemID = entTable.ixItemID
-		local itemTable = ix.item.instances[itemID]
+	function ENT:OnEntityCopyTableFinish(data)
+		local itemTable = ix.item.instances[self.ixItemID]
 
-		ix.item.Instance(0, itemTable.uniqueID, itemTable.data, 1, 1, function(item)
-			self:SetItem(item:GetID())
+		if (itemTable) then
+			data.ixItemData = CopyDupeItemData(itemTable, itemTable.data)
+		end
+	end
+
+	function ENT:OnDuplicated(entTable)
+		local uniqueID = ix.item.ResolveLegacyID(self:GetItemID())
+		local data = entTable.ixItemData
+		local sourceItem = ix.item.instances[entTable.ixItemID]
+
+		-- Older dupes can have a definition, a source instance ID, or both.
+		if (sourceItem and (uniqueID == "" or uniqueID == sourceItem.uniqueID)) then
+			uniqueID = sourceItem.uniqueID
+			data = data or sourceItem.data
+		end
+
+		self.ixItemID = nil
+		local itemTable = ix.item.list[uniqueID]
+
+		if (!itemTable) then
+			self.ixMissingDupeItem = true
+			return
+		end
+
+		self.ixDupeItemPending = true
+		ix.item.Instance(0, uniqueID, CopyDupeItemData(itemTable, data), 1, 1, function(item)
+			if (!IsValid(self)) then
+				item:Remove()
+				return
+			end
+
+			self.ixDupeItemPending = nil
+			self:SetItem(item:GetID(), true)
 		end)
+	end
+
+	function ENT:PostEntityPaste()
+		if (self.ixMissingDupeItem) then
+			SafeRemoveEntityDelayed(self, 0)
+		end
 	end
 
 	function ENT:OnTakeDamage(damageInfo)
 		local itemTable = ix.item.instances[self.ixItemID]
+
+		if (!itemTable) then return end
 
 		if (itemTable.OnEntityTakeDamage
 		and itemTable:OnEntityTakeDamage(self, damageInfo) == false) then
@@ -160,10 +217,13 @@ if (SERVER) then
 	end
 
 	function ENT:Think()
+		if (self.ixDupeItemPending or self.ixMissingDupeItem) then return end
+
 		local itemTable = self:GetItemTable()
 
 		if (!itemTable) then
 			self:Remove()
+			return
 		end
 
 		if (itemTable.Think) then

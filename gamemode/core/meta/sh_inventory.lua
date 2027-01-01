@@ -962,12 +962,14 @@ if (SERVER) then
 	-- @number[opt=nil] x The X position for the item
 	-- @number[opt=nil] y The Y position for the item
 	-- @bool[opt=false] noReplication Whether or not the item's addition should not be replicated
+	-- @func[opt=nil] onComplete Called when a new single item finishes instancing
+	-- @bool[opt=false] bRestoreData Whether a new item should use restoration hooks instead of instancing hooks
 	-- @treturn[1] bool Whether the add was successful or not
 	-- @treturn[1] string The error, if applicable
 	-- @treturn[2] number The X position that the item was added to
 	-- @treturn[2] number The Y position that the item was added to
 	-- @treturn[2] number The inventory ID that the item was added to
-	function META:Add(uniqueID, quantity, data, x, y, noReplication)
+	function META:Add(uniqueID, quantity, data, x, y, noReplication, onComplete, bRestoreData)
 		quantity = quantity or 1
 
 		if (quantity < 1) then
@@ -1106,7 +1108,7 @@ if (SERVER) then
 					end
 
 					hook.Run("InventoryItemAdded", nil, targetInv, newItem)
-				end, characterID, playerID)
+				end, characterID, playerID, onComplete, bRestoreData)
 
 				return x, y, targetInv:GetID()
 			else

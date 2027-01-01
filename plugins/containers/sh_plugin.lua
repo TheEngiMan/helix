@@ -38,17 +38,7 @@ if (SERVER) then
 			container:SetAngles(entity:GetAngles())
 			container:SetModel(model)
 			container:Spawn()
-
-			ix.inventory.New(0, "container:" .. model:lower(), function(inventory)
-				-- we'll technically call this a bag since we don't want other bags to go inside
-				inventory.vars.isBag = true
-				inventory.vars.isContainer = true
-
-				if (IsValid(container)) then
-					container:SetInventory(inventory)
-					self:SaveContainer()
-				end
-			end)
+			container:CreateInventory()
 
 			entity:Remove()
 		end
@@ -62,25 +52,25 @@ if (SERVER) then
 		local data = {}
 
 		for _, v in ipairs(ents.FindByClass("ix_container")) do
-			if (hook.Run("CanSaveContainer", v, v:GetInventory()) != false) then
-				local inventory = v:GetInventory()
+			local inventory = v:GetInventory()
 
-				if (inventory) then
-					local entry = {
-						v:GetPos(),
-						v:GetAngles(),
-						inventory:GetID(),
-						v:GetModel(),
-						v.password,
-						v:GetDisplayName()
-					}
-					if (ix.currencyEnabled) then
-						entry[7] = v:GetMoney()
-					end
-					data[#data + 1] = entry
+			if (!inventory) then continue end
+
+			if (hook.Run("CanSaveContainer", v, inventory) != false) then
+				local entry = {
+					v:GetPos(),
+					v:GetAngles(),
+					inventory:GetID(),
+					v:GetModel(),
+					v.password,
+					v:GetDisplayName()
+				}
+				if (ix.currencyEnabled) then
+					entry[7] = v:GetMoney()
 				end
+				data[#data + 1] = entry
 			else
-				local index = v:GetID()
+				local index = inventory:GetID()
 
 				local query = mysql:Delete("ix_items")
 					query:Where("inventory_id", index)
@@ -277,6 +267,9 @@ properties.Add("container_setpassword", {
 		if (!IsValid(entity)) then return end
 		if (!self:Filter(entity, client)) then return end
 
+		local inventory = entity:GetInventory()
+		if (!inventory) then return end
+
 		local password = net.ReadString()
 
 		entity.Sessions = {}
@@ -295,7 +288,6 @@ properties.Add("container_setpassword", {
 		end
 
 		local name = entity:GetDisplayName()
-		local inventory = entity:GetInventory()
 
 		ix.log.Add(client, "containerPassword", name, inventory:GetID(), password:len() != 0)
 	end
@@ -328,6 +320,9 @@ properties.Add("container_setname", {
 		if (!IsValid(entity)) then return end
 		if (!self:Filter(entity, client)) then return end
 
+		local inventory = entity:GetInventory()
+		if (!inventory) then return end
+
 		local name = net.ReadString()
 
 		if (name:len() != 0) then
@@ -341,8 +336,6 @@ properties.Add("container_setname", {
 
 			client:NotifyLocalized("containerNameRemove")
 		end
-
-		local inventory = entity:GetInventory()
 
 		ix.log.Add(client, "containerName", name, inventory:GetID(), name:len() != 0)
 	end

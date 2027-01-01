@@ -56,7 +56,7 @@ function zeroInv:Add(uniqueID, quantity, data, x, y)
 	end
 end
 
-function ix.item.Instance(index, uniqueID, itemData, x, y, callback, characterID, playerID)
+function ix.item.Instance(index, uniqueID, itemData, x, y, callback, characterID, playerID, onComplete, bRestoreData)
 	if (!uniqueID or ix.item.list[uniqueID]) then
 		itemData = istable(itemData) and itemData or {}
 
@@ -88,9 +88,19 @@ function ix.item.Instance(index, uniqueID, itemData, x, y, callback, characterID
 						callback(item)
 					end
 
-					if (item.OnInstanced) then
-						item:OnInstanced(index, x, y, item)
+					if (ix.item.instances[lastID] == item) then
+						if (bRestoreData) then
+							if (item.OnRestored) then
+								item:OnRestored(item, index)
+							end
+						elseif (item.OnInstanced) then
+							item:OnInstanced(index, x, y, item)
+						end
 					end
+				end
+
+				if (onComplete) then
+					onComplete(item)
 				end
 			end)
 		query:Execute()
@@ -283,7 +293,7 @@ function ix.item.LoadFromDir(directory)
 	end
 end
 
-local function ResolveLegacyItemID(uniqueID)
+function ix.item.ResolveLegacyID(uniqueID)
 	local aliases = Schema and Schema.legacyItemIDs
 	local alias = aliases and aliases[uniqueID]
 	if (alias == false) then return end
@@ -291,7 +301,7 @@ local function ResolveLegacyItemID(uniqueID)
 end
 
 function ix.item.New(uniqueID, id)
-	uniqueID = ResolveLegacyItemID(uniqueID)
+	uniqueID = ix.item.ResolveLegacyID(uniqueID)
 	if (not uniqueID) then return end
 	if (ix.item.instances[id] and ix.item.instances[id].uniqueID == uniqueID) then
 		return ix.item.instances[id]
@@ -615,7 +625,7 @@ do
 						for _, v in ipairs(result) do
 							local itemID = tonumber(v.item_id)
 							local data = util.JSONToTable(v.data or "[]")
-							local uniqueID = ResolveLegacyItemID(v.unique_id)
+							local uniqueID = ix.item.ResolveLegacyID(v.unique_id)
 							local itemTable = ix.item.list[uniqueID]
 							local characterID = tonumber(v.character_id)
 							local playerID = tostring(v.player_id)
